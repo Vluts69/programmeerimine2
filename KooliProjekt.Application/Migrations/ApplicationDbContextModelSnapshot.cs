@@ -85,6 +85,40 @@ namespace KooliProjekt.Application.Migrations
                     b.ToTable("Autopargid");
                 });
 
+            modelBuilder.Entity("KooliProjekt.Application.Data.Leping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AutoId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Grandtotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Kirjeldus")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<decimal>("Makse")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Too")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutoId");
+
+                    b.ToTable("Lepingud");
+                });
+
             modelBuilder.Entity("KooliProjekt.Application.Data.Tootaja", b =>
                 {
                     b.Property<int>("Id")
@@ -113,33 +147,16 @@ namespace KooliProjekt.Application.Migrations
                     b.ToTable("Tootajad");
                 });
 
-            modelBuilder.Entity("Leping", b =>
+            modelBuilder.Entity("KooliProjekt.Application.Data.Leping", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                    b.HasOne("KooliProjekt.Application.Data.Auto", null)
+                        .WithMany("Items")
+                        .HasForeignKey("AutoId");
+                });
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Grandtotal")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Kirjeldus")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<decimal>("Makse")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Too")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Lepingud");
+            modelBuilder.Entity("KooliProjekt.Application.Data.Auto", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

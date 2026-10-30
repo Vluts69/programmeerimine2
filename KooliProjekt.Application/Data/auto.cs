@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -25,5 +26,14 @@ namespace KooliProjekt.Application.Data
         [Required]
         [StringLength(255)]
         public string VIN { get; set; }
+
+
+        public IList<Leping> Items { get; set; }
+        public Auto()
+        {
+            Items = new List<Leping>();
+        }
+
+
     }
 }

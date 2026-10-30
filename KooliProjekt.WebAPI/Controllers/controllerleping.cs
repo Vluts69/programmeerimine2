@@ -1,23 +1,21 @@
-﻿using KooliProjekt.Application.Features.leping;
+﻿using System.Threading.Tasks;
+using KooliProjekt.Application.Features.leping;
 using KooliProjekt.Application.Features.Leping;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    public class LepingudController : ApiControllerBase
-
+    public class LepingsController : ApiControllerBase
     {
+        private readonly IMediator _mediator;
 
-        public LepingudController(ISender mediator)
-          : base(mediator)
+        public LepingsController(IMediator mediator)
         {
+            _mediator = mediator;
         }
 
-
-
-        [HttpGet("{id}")]
+        [HttpGet("get/{id}")]
         public async Task<IActionResult> Get(int id)
         {
             if (id <= 0)
@@ -25,22 +23,39 @@ namespace KooliProjekt.WebAPI.Controllers
                 return NotFound();
             }
 
-            var result = await Mediator.Send(new GetLepingQuery { Id = id });
+            var query = new GetLepingQuery { Id = id };
+            var result = await _mediator.Send(query);
 
-            if (result == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(result);
+            return Result(result);
         }
 
-        [HttpGet]
-        public async Task<IActionResult> List()
+        [HttpGet("list/{page}/{pageSize}")]
+        public async Task<IActionResult> List(int page, int pageSize)
         {
-            var result = await Mediator.Send(new ListLepingQuery());
+            var query = new ListLepingQuery
+            {
+                Page = page,
+                PageSize = pageSize
+            };
+            var result = await _mediator.Send(query);
 
-            return Ok(result);
+            return Result(result);
+        }
+
+        [HttpPost("save")]
+        public async Task<IActionResult> Save([FromBody] SaveLepingCommand command)
+        {
+            var result = await _mediator.Send(command);
+
+            return Result(result);
+        }
+
+        [HttpDelete("delete")]
+        public async Task<IActionResult> Delete([FromBody] DeleteLepingCommand command)
+        {
+            var result = await _mediator.Send(command);
+
+            return Result(result);
         }
     }
 }
