@@ -18,6 +18,10 @@ namespace KooliProjekt.Application.Data
         [StringLength(255)]
         public string Mudel { get; set; }
 
+        public string Title { get; set; }
+
+
+        public int UserId { get; set; }
         [Required]
         [StringLength(255)]
         public string Registreerimisnumber { get; set; } 
@@ -25,5 +29,11 @@ namespace KooliProjekt.Application.Data
         [Required]
         [StringLength(255)]
         public string VIN { get; set; }
+        public IList<Leping> Items { get; set; }
+        public Auto()
+        { 
+            Items = new List<Leping>(); 
+        }
+    
     }
 }

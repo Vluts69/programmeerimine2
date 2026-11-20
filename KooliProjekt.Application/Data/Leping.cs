@@ -21,7 +21,9 @@ namespace KooliProjekt.Application.Data
 
         public string Too { get; set; }
 
+        public string Title { get; set; }
 
+        public string UserId { get; set; }
 
 
         public decimal Makse { get; set; }

@@ -1,19 +1,53 @@
 ﻿using KooliProjekt.Application.Infrastructure.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
-using MediatR;
+
 namespace KooliProjekt.WebAPI.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
-    public abstract class ApiControllerBase : ControllerBase
+    public abstract class ApiControllerBase : Controller
     {
-        protected ISender Mediator { get; }
+        private static JsonSerializerSettings _serializerSettings =
+            new JsonSerializerSettings
+            {
+                ContractResolver = new CamelCasePropertyNamesContractResolver(),
+#if(DEBUG)
+                Formatting = Formatting.Indented,
+#endif
+                NullValueHandling = NullValueHandling.Ignore
+            };
 
-        protected ApiControllerBase(ISender mediator)
+        protected IActionResult Result(OperationResult result)
         {
-            Mediator = mediator;
+            var serialized = JsonConvert.SerializeObject(result, _serializerSettings);
+
+            if (result.HasErrors)
+            {
+                return BadRequest(serialized);
+            }
+
+            return Ok(serialized);
+        }
+
+        protected IActionResult Result<T>(OperationResult<T> result)
+        {
+            var serialized = JsonConvert.SerializeObject(result, _serializerSettings);
+
+            if (result.HasErrors)
+            {
+                return BadRequest(serialized);
+            }
+
+            if (result.Value == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(serialized);
         }
     }
 }
