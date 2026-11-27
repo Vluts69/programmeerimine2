@@ -4,6 +4,7 @@ using KooliProjekt.Application.Data;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Features;
 using KooliProjekt.Application.Features.Auto;
+using KooliProjekt.Application.Features.auto;
 
 namespace KooliProjekt.Application.Features.Auto
 {

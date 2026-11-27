@@ -11,5 +11,13 @@ namespace KooliProjekt.Application.Dto
         public decimal Makse { get; set; }
         public string Kirjeldus { get; set; }
         public decimal Grandtotal { get; set; }
+
+        public IList<AutoListDto> Items { get; set; }
+
+
+        public LepingListDto()
+        {
+            Items = new List<AutoListDto>();
+        }
     }
 }

@@ -5,15 +5,15 @@ using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure.Paging;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Features.leping;
-using KooliProjekt.Application.Data;
 using KooliProjekt.Application;
 using MediatR;
+using KooliProjekt.Application.Dto;
 using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.leping
 {
     public class ListLepingQueryHandler
-        : IRequestHandler<ListLepingQuery, OperationResult<PagedResult<Leping>>>
+        : IRequestHandler<ListLepingQuery, OperationResult<PagedResult<LepingListDto>>>
     {
         private readonly ApplicationDbContext _dbContext;
 
@@ -22,19 +22,32 @@ namespace KooliProjekt.Application.Features.leping
             _dbContext = dbContext;
         }
 
-        public async Task<OperationResult<PagedResult<Leping>>> Handle(
+        public async Task<OperationResult<PagedResult<LepingListDto>>> Handle(
             ListLepingQuery request,
             CancellationToken cancellationToken)
         {
+
+
+
+
+
             var result =
-                new OperationResult<PagedResult<Leping>>();
+                new OperationResult<PagedResult<LepingListDto>>();
 
             result.Value = await _dbContext.Lepingud
-                .AsNoTracking()
-                .OrderByDescending(leping => leping.Id)
-                .GetPagedAsync(request.Page, request.PageSize);
+               .AsNoTracking()
+               .OrderByDescending(Leping => Leping.Id)
+               .Select(Leping => new LepingListDto
+               {
+                   Id = Leping.Id,
+                   Too = Leping.Too,
+                   Kirjeldus = Leping.Kirjeldus,
+                   Grandtotal = Leping.Grandtotal
+               })
+               .GetPagedAsync(request.Page, request.PageSize);
 
             return result;
+
         }
     }
 }

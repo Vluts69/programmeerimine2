@@ -30,23 +30,12 @@ namespace KooliProjekt.Application.Data
         [Required]
         [StringLength(255)]
         public string VIN { get; set; }
-<<<<<<< HEAD
+
         public IList<Leping> Items { get; set; }
         public Auto()
         { 
             Items = new List<Leping>(); 
         }
     
-=======
-
-
-        public IList<Leping> Items { get; set; }
-        public Auto()
-        {
-            Items = new List<Leping>();
-        }
-
-
->>>>>>> 98d962cf666f94c1b39db337343dc29db42eb8a6
     }
 }

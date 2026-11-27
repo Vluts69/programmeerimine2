@@ -34,7 +34,7 @@ namespace KooliProjekt.Application.Features.Authentication
 
             var response = new OperationResult<string>();
             var user = await _dbContext
-                .Users
+                .Tootajad
                 .FirstOrDefaultAsync(u => u.UserName == request.UserName);
 
             if (user == null || !PasswordHelper.Verify(request.Password, user.PasswordHash))
