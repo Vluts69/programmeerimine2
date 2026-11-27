@@ -113,17 +113,23 @@ namespace KooliProjekt.Application.Migrations
                     b.Property<decimal>("Makse")
                         .HasColumnType("decimal(18,2)");
 
+<<<<<<< HEAD
                     b.Property<string>("Title")
                         .HasColumnType("nvarchar(max)");
 
+=======
+>>>>>>> 98d962cf666f94c1b39db337343dc29db42eb8a6
                     b.Property<string>("Too")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+<<<<<<< HEAD
                     b.Property<string>("UserId")
                         .HasColumnType("nvarchar(max)");
 
+=======
+>>>>>>> 98d962cf666f94c1b39db337343dc29db42eb8a6
                     b.HasKey("Id");
 
                     b.HasIndex("AutoId");

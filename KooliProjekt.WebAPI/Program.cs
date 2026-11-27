@@ -64,10 +64,10 @@ namespace KooliProjekt.WebAPI
             using (var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>())
             {
 
-#if (DEBUG)
+
 
                 SeedData.Generate(dbContext);
-#endif
+
             }
 
 

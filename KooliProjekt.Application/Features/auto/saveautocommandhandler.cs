@@ -8,6 +8,7 @@ using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
+<<<<<<< HEAD
 namespace KooliProjekt.Application.Features.Auto
 {
     public class Saveautocommandhandler : IRequestHandler<Saveautocommand, OperationResult>
@@ -15,6 +16,15 @@ namespace KooliProjekt.Application.Features.Auto
         private readonly ApplicationDbContext _dbContext;
 
         public Saveautocommandhandler(ApplicationDbContext dbContext)
+=======
+namespace KooliProjekt.Application.Features.auto
+{
+    public class saveautocommandhandler : IRequestHandler<Saveautocommand, OperationResult>
+    {
+        private readonly ApplicationDbContext _dbContext;
+
+        public saveautocommandhandler(ApplicationDbContext dbContext)
+>>>>>>> 98d962cf666f94c1b39db337343dc29db42eb8a6
         {
             _dbContext = dbContext;
         }
@@ -23,14 +33,22 @@ namespace KooliProjekt.Application.Features.Auto
         {
             var result = new OperationResult();
 
+<<<<<<< HEAD
             var userExists = await _dbContext.Tootajad
+=======
+            var userExists = await _dbContext.Autod
+>>>>>>> 98d962cf666f94c1b39db337343dc29db42eb8a6
                 .AnyAsync(user => user.Id == request.UserId);
             if (!userExists)
             {
                 return result.AddPropertyError("UserId", "Cannot find user with ID " + request.UserId);
             }
 
+<<<<<<< HEAD
             var list = new Tootaja();
+=======
+            var list = new Auto();
+>>>>>>> 98d962cf666f94c1b39db337343dc29db42eb8a6
 
             if (request.Id == 0)
             {
@@ -38,11 +56,19 @@ namespace KooliProjekt.Application.Features.Auto
             }
             else
             {
+<<<<<<< HEAD
                 list = await _dbContext.FindAsync<Tootaja>(request.Id);
             }
 
             list.Id = request.Id;
             list.Roll = request.Title;
+=======
+                list = await _dbContext.FindAsync<Auto>(request.Id);
+            }
+
+            list.Mark = request.Title;
+            list.Id = request.UserId;
+>>>>>>> 98d962cf666f94c1b39db337343dc29db42eb8a6
 
             await _dbContext.SaveChangesAsync();
 

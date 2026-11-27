@@ -36,5 +36,16 @@ namespace KooliProjekt.Application.Data
 
    
         public decimal Grandtotal { get; set; }
+
+
+        public IList<Auto> Items { get; set; }
+        public Leping()
+        {
+            Items = new List<Auto>();
+        }
+
+
+
+
     }
 }
