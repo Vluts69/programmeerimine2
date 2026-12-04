@@ -37,12 +37,12 @@ namespace KooliProjekt.Application.Data
         {
             var tootajad = new List<Tootaja>
             {
-                new Tootaja { Nimi = "Mari Tamm", Kasutaja = "kasutaja01", Roll = "Administraator" },
-                new Tootaja { Nimi = "Jaan Saar", Kasutaja = "kasutaja02", Roll = "Administraator" },
-                new Tootaja { Nimi = "Kati Kask", Kasutaja = "kasutaja03", Roll = "Administraator" },
-                new Tootaja { Nimi = "Martin Mägi", Kasutaja = "kasutaja04", Roll = "Töötaja" },
-                new Tootaja { Nimi = "Laura Sepp", Kasutaja = "kasutaja05", Roll = "Töötaja" },
-                new Tootaja { Nimi = "Andres Kukk", Kasutaja = "kasutaja06", Roll = "Töötaja" },
+                new Tootaja { UserName = "1", PasswordHash = "1", Roll = "Administraator" },
+                new Tootaja { UserName = "Jaan Saar", PasswordHash = "password2", Roll = "Administraator" },
+                new Tootaja { UserName = "Kati Kask", PasswordHash = "password3", Roll = "Administraator" },
+                new Tootaja { UserName = "Martin Mägi", PasswordHash = "password4", Roll = "Töötaja" },
+                new Tootaja { UserName = "Laura Sepp", PasswordHash = "password5", Roll = "Töötaja" },
+                new Tootaja { UserName = "Andres Kukk", PasswordHash = "password6", Roll = "Töötaja" },
                 new Tootaja { Nimi = "Anna Pärn", Kasutaja = "kasutaja07", Roll = "Töötaja" },
                 new Tootaja { Nimi = "Kristjan Ilves", Kasutaja = "kasutaja08", Roll = "Töötaja" },
                 new Tootaja { Nimi = "Liis Rebane", Kasutaja = "kasutaja09", Roll = "Töötaja" },
@@ -215,5 +215,75 @@ namespace KooliProjekt.Application.Data
             context.Autopargid.AddRange(autopargid);
             context.SaveChanges();
         }
+
+
+
+
+        private static void Lepingud(ApplicationDbContext context)
+        {
+            for (var i = 1; i <= 32; i++)
+            {
+                var leping = new Leping
+                {
+                    Too = "Leping " + i,
+                    Title = "Leping " + i,
+                    UserId = "1",
+                    Makse = 100,
+                    Kirjeldus = "Lepingu kirjeldus " + i,
+                    Grandtotal = 1000
+                };
+
+                context.Lepingud.Add(leping);
+            }
+
+            context.SaveChanges();
+        }
+
+        private static void Autod(ApplicationDbContext context)
+        {
+            var lepingud = context.Lepingud.Take(3).ToList();
+
+            var autod = new List<Auto>
+    {
+        new Auto
+        {
+            Mark = "BMW",
+            Mudel = "320",
+            Title = "BMW 320",
+            Registreerimisnumber = "123ABC",
+            VIN = "VIN000001",
+            UserId = 1,
+            LepingId = lepingud[0].Id
+        },
+        new Auto
+        {
+            Mark = "Audi",
+            Mudel = "A4",
+            Title = "Audi A4",
+            Registreerimisnumber = "456DEF",
+            VIN = "VIN000002",
+            UserId = 1,
+            LepingId = lepingud[1].Id
+        },
+        new Auto
+        {
+            Mark = "Toyota",
+            Mudel = "Corolla",
+            Title = "Toyota Corolla",
+            Registreerimisnumber = "789GHI",
+            VIN = "VIN000003",
+            UserId = 1,
+            LepingId = lepingud[2].Id
+        }
+    };
+
+            context.Autod.AddRange(autod);
+            context.SaveChanges();
+        }
+
+
+
+
+
     }
-}
+    }

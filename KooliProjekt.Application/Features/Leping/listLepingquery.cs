@@ -11,7 +11,7 @@ using System.Text;
 namespace KooliProjekt.Application.Features.leping
 {
     public class ListLepingQuery
-        : IRequest<OperationResult<PagedResult<KooliProjekt.Application.Data.Leping?>>>
+        : IRequest<OperationResult<PagedResult<LepingListDto>>>
     {
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 10;

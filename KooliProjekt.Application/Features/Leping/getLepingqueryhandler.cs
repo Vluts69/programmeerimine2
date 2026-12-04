@@ -11,8 +11,7 @@ using System.Threading.Tasks;
 namespace KooliProjekt.Application.Features.Leping
 {
     public class GetLepingQueryHandler
-        : IRequestHandler<
-            GetLepingQuery, OperationResult<LepingListDto>>
+        : IRequestHandler<GetLepingQuery, OperationResult<LepingListDto>>
     {
         private readonly ApplicationDbContext _context;
 
@@ -21,7 +20,7 @@ namespace KooliProjekt.Application.Features.Leping
             _context = context;
         }
 
-        public async Task<LepingListDto> Handle(
+        public async Task<OperationResult<LepingListDto>> Handle(
             GetLepingQuery request,
             CancellationToken cancellationToken)
         {
@@ -35,8 +34,7 @@ namespace KooliProjekt.Application.Features.Leping
                     Id = leping.Id,
                     Too = leping.Too,
                     Kirjeldus = leping.Kirjeldus,
-                    Grandtotal = leping.Grandtotal,
-                    UserName = leping.User.UserName
+                    Grandtotal = leping.Grandtotal
 
                 })
                 .FirstOrDefaultAsync(cancellationToken);

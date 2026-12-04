@@ -1,12 +1,18 @@
+using System;
+using System.Text;
 using FluentValidation;
+using KooliProjekt.Application.Authentication.Jwt;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Infrastructure.Files;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using System;
+using Microsoft.IdentityModel.Tokens;
 
 namespace KooliProjekt.WebAPI
 {
@@ -16,27 +22,70 @@ namespace KooliProjekt.WebAPI
         {
             var builder = WebApplication.CreateBuilder(args);
 
-       
+            builder.Services.AddHttpContextAccessor();
+
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        connectionString,
-        sqlServerOptions =>
-        {
-            sqlServerOptions.MigrationsAssembly("KooliProjekt.Application");
-            sqlServerOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(10),
-                errorNumbersToAdd: null);
-        }));
+            { 
+                options.UseSqlServer(connectionString);
+             });
+            {
+                builder.Services.AddControllers();
+          
+                builder.Services.AddEndpointsApiExplorer();
+                builder.Services.AddSwaggerGen();
 
-            builder.Services.AddControllers();
-            //
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+                var jwtSection = builder.Configuration.GetSection("Jwt");
+                if (jwtSection == null)
+                {
+                    throw new Exception("JWT configuration section is missing in appsettings.json.");
+                }
+                var jwtKey = Encoding.UTF8.GetBytes(jwtSection["Key"]);
 
-            var applicationAssembly = typeof(ErrorHandlingBehavior<,>).Assembly;
+                builder.Services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+                }).AddJwtBearer(options =>
+                {
+                    options.RequireHttpsMetadata = false;
+                    options.SaveToken = true;
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
+                        ValidateIssuer = true,
+                        ValidIssuer = jwtSection["Issuer"],
+                        ValidateAudience = true,
+                        ValidAudience = jwtSection["Audience"],
+                        ClockSkew = TimeSpan.Zero,
+                    };
+                });
+                var jwtSettings = new JwtSettings(builder.Configuration);
+                builder.Services.AddSingleton(jwtSettings);
+                builder.Services.AddSingleton<JwtTokenBuilder>();
+                builder.Services.AddScoped<IUserProvider, WebUserProvider>();
+                builder.Services.AddAuthorization();
+
+                var fileRoot = builder.Configuration["FileRoot"];
+                var fileClient = new LocalFileClient(fileRoot);
+                builder.Services.AddSingleton<IFileClient>(fileClient);
+
+
+
+
+
+
+
+
+
+
+
+
+
+                var applicationAssembly = typeof(ErrorHandlingBehavior<,>).Assembly;
             builder.Services.AddValidatorsFromAssembly(applicationAssembly);
             builder.Services.AddMediatR(config =>
             {
@@ -56,6 +105,7 @@ namespace KooliProjekt.WebAPI
             }
 
             app.UseAuthorization();
+            app.UseAuthentication();
 
 
             app.MapControllers();
@@ -74,5 +124,6 @@ namespace KooliProjekt.WebAPI
 
             app.Run();
         }
+        }
     }
-}
+} 

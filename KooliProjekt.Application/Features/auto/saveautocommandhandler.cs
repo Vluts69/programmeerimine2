@@ -12,11 +12,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.auto
 {
-    public class saveautocommandhandler : IRequestHandler<Saveautocommand, OperationResult>
+    public class SaveAutocCmmandCandler : IRequestHandler<Saveautocommand, OperationResult>
     {
         private readonly ApplicationDbContext _dbContext;
 
-        public saveautocommandhandler(ApplicationDbContext dbContext)
+        public SaveAutocCmmandCandler(ApplicationDbContext dbContext)
 
         {
             _dbContext = dbContext;

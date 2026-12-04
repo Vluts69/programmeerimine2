@@ -30,7 +30,7 @@ namespace KooliProjekt.Application.Features.Leping
                 return result.AddPropertyError("UserId", "Cannot find user with ID " + request.UserId);
             }
 
-            var list = new Leping();
+            var list = new KooliProjekt.Application.Data.Leping();
 
             if (request.Id == 0)
             {
@@ -38,7 +38,7 @@ namespace KooliProjekt.Application.Features.Leping
             }
             else
             {
-                list = await _dbContext.FindAsync<Auto>(request.Id);
+                list = await _dbContext.FindAsync<KooliProjekt.Application.Data.Leping>(request.Id);
             }
 
             list.Too = request.Title;

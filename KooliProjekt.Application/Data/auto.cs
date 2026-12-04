@@ -21,6 +21,9 @@ namespace KooliProjekt.Application.Data
 
         public string Title { get; set; }
 
+        public Leping Leping { get; set; }
+        public int LepingId { get; set; }
+
 
         public int UserId { get; set; }
         [Required]
@@ -31,11 +34,6 @@ namespace KooliProjekt.Application.Data
         [StringLength(255)]
         public string VIN { get; set; }
 
-        public IList<Leping> Items { get; set; }
-        public Auto()
-        { 
-            Items = new List<Leping>(); 
-        }
-    
+   
     }
 }

@@ -17,6 +17,10 @@ namespace KooliProjekt.Application.Data
         public string Kasutaja { get; set; }
         [Required]
         [StringLength(255)]
-        public string Roll { get; set; } 
+        public string Roll { get; set; }
+        public string UserName { get; set; }
+        public string Password { get; set; }
+
+        public string PasswordHash{ get; set; }
     }
  }
