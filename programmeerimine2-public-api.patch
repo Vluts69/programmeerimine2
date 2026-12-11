@@ -1,0 +1,2811 @@
+From cb088e65724ad7425d0d326fa51c81da14b8f6ae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 07:59:27 +0000
+Subject: [PATCH] Public API in the teacher's style (OperationResult<int?>, 404
+ for other users' data, PascalCase routes, Ping); Postman tests
+
+---
+ .../Public/AddCarToMyContractCommand.cs       |    2 +-
+ .../AddCarToMyContractCommandHandler.cs       |    8 +-
+ .../Public/CancelMyContractCommand.cs         |    2 +-
+ .../Public/CancelMyContractCommandHandler.cs  |   10 +-
+ .../Public/ChangeMyPasswordCommand.cs         |    2 +-
+ .../Public/ChangeMyPasswordCommandHandler.cs  |    8 +-
+ .../Features/Public/PayMyContractCommand.cs   |    2 +-
+ .../Public/PayMyContractCommandHandler.cs     |   10 +-
+ .../Features/Public/RegisterCommand.cs        |    2 +-
+ .../Features/Public/RegisterCommandHandler.cs |    8 +-
+ .../Public/RemoveCarFromMyContractCommand.cs  |    2 +-
+ .../RemoveCarFromMyContractCommandHandler.cs  |   10 +-
+ .../Features/Public/StartContractCommand.cs   |    2 +-
+ .../Public/StartContractCommandHandler.cs     |    6 +-
+ .../Features/Public/UpdateMyProfileCommand.cs |    2 +-
+ .../Public/UpdateMyProfileCommandHandler.cs   |    8 +-
+ .../Controllers/PublicController.cs           |   94 +-
+ docs/KooliProjekt.postman_collection.json     | 2185 +++++++++++++++++
+ 18 files changed, 2294 insertions(+), 69 deletions(-)
+ create mode 100644 docs/KooliProjekt.postman_collection.json
+
+diff --git a/KooliProjekt.Application/Features/Public/AddCarToMyContractCommand.cs b/KooliProjekt.Application/Features/Public/AddCarToMyContractCommand.cs
+index 97dca3d..69a32c3 100644
+--- a/KooliProjekt.Application/Features/Public/AddCarToMyContractCommand.cs
++++ b/KooliProjekt.Application/Features/Public/AddCarToMyContractCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Add a car to one of my contracts. The result value is the id of the new car.
+-    public class AddCarToMyContractCommand : IRequest<OperationResult<int>>, ITransactional
++    public class AddCarToMyContractCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public int LepingId { get; set; }
+         public string Mark { get; set; }
+diff --git a/KooliProjekt.Application/Features/Public/AddCarToMyContractCommandHandler.cs b/KooliProjekt.Application/Features/Public/AddCarToMyContractCommandHandler.cs
+index dfc8bbc..44c7f1f 100644
+--- a/KooliProjekt.Application/Features/Public/AddCarToMyContractCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/AddCarToMyContractCommandHandler.cs
+@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class AddCarToMyContractCommandHandler : IRequestHandler<AddCarToMyContractCommand, OperationResult<int>>
++    public class AddCarToMyContractCommandHandler : IRequestHandler<AddCarToMyContractCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+         private readonly IUserProvider _userProvider;
+@@ -19,9 +19,9 @@ namespace KooliProjekt.Application.Features.Public
+             _userProvider = userProvider;
+         }
+ 
+-        public async Task<OperationResult<int>> Handle(AddCarToMyContractCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(AddCarToMyContractCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult<int>();
++            var result = new OperationResult<int?>();
+ 
+             var userId = _userProvider.UserId();
+             if (userId == null)
+@@ -45,7 +45,7 @@ namespace KooliProjekt.Application.Features.Public
+                 .FirstOrDefaultAsync(l => l.Id == request.LepingId && l.UserId == owner);
+             if (leping == null)
+             {
+-                return result.AddError("Cannot find contract with ID " + request.LepingId);
++                return result;
+             }
+ 
+             if (leping.Grandtotal > 0 && leping.Makse >= leping.Grandtotal)
+diff --git a/KooliProjekt.Application/Features/Public/CancelMyContractCommand.cs b/KooliProjekt.Application/Features/Public/CancelMyContractCommand.cs
+index 89c3eaa..c8ba3f7 100644
+--- a/KooliProjekt.Application/Features/Public/CancelMyContractCommand.cs
++++ b/KooliProjekt.Application/Features/Public/CancelMyContractCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Cancel (delete) my contract. Not possible after something has been paid.
+-    public class CancelMyContractCommand : IRequest<OperationResult>, ITransactional
++    public class CancelMyContractCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public int Id { get; set; }
+     }
+diff --git a/KooliProjekt.Application/Features/Public/CancelMyContractCommandHandler.cs b/KooliProjekt.Application/Features/Public/CancelMyContractCommandHandler.cs
+index 56de424..0a05c02 100644
+--- a/KooliProjekt.Application/Features/Public/CancelMyContractCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/CancelMyContractCommandHandler.cs
+@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class CancelMyContractCommandHandler : IRequestHandler<CancelMyContractCommand, OperationResult>
++    public class CancelMyContractCommandHandler : IRequestHandler<CancelMyContractCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+         private readonly IUserProvider _userProvider;
+@@ -19,9 +19,9 @@ namespace KooliProjekt.Application.Features.Public
+             _userProvider = userProvider;
+         }
+ 
+-        public async Task<OperationResult> Handle(CancelMyContractCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(CancelMyContractCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult();
++            var result = new OperationResult<int?>();
+ 
+             var userId = _userProvider.UserId();
+             if (userId == null)
+@@ -35,7 +35,7 @@ namespace KooliProjekt.Application.Features.Public
+                 .FirstOrDefaultAsync(l => l.Id == request.Id && l.UserId == owner);
+             if (leping == null)
+             {
+-                return result.AddError("Cannot find contract with ID " + request.Id);
++                return result;
+             }
+ 
+             if (leping.Makse > 0)
+@@ -43,6 +43,8 @@ namespace KooliProjekt.Application.Features.Public
+                 return result.AddError("A contract that has been paid cannot be cancelled.");
+             }
+ 
++            result.Value = leping.Id;
++
+             // the cars of the contract are deleted together with it
+             _dbContext.Remove(leping);
+             await _dbContext.SaveChangesAsync();
+diff --git a/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommand.cs b/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommand.cs
+index 268b1cc..a0c8a85 100644
+--- a/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommand.cs
++++ b/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Change my own password
+-    public class ChangeMyPasswordCommand : IRequest<OperationResult>, ITransactional
++    public class ChangeMyPasswordCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public string OldPassword { get; set; }
+         public string NewPassword { get; set; }
+diff --git a/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommandHandler.cs b/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommandHandler.cs
+index 7c53ef5..524435a 100644
+--- a/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/ChangeMyPasswordCommandHandler.cs
+@@ -8,7 +8,7 @@ using MediatR;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCommand, OperationResult>
++    public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+         private readonly IUserProvider _userProvider;
+@@ -19,9 +19,9 @@ namespace KooliProjekt.Application.Features.Public
+             _userProvider = userProvider;
+         }
+ 
+-        public async Task<OperationResult> Handle(ChangeMyPasswordCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(ChangeMyPasswordCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult();
++            var result = new OperationResult<int?>();
+ 
+             var userId = _userProvider.UserId();
+             if (userId == null)
+@@ -53,6 +53,8 @@ namespace KooliProjekt.Application.Features.Public
+             user.PasswordHash = PasswordHelper.Hash(request.NewPassword);
+             await _dbContext.SaveChangesAsync();
+ 
++            result.Value = user.Id;
++
+             return result;
+         }
+     }
+diff --git a/KooliProjekt.Application/Features/Public/PayMyContractCommand.cs b/KooliProjekt.Application/Features/Public/PayMyContractCommand.cs
+index fb1b644..6447bfb 100644
+--- a/KooliProjekt.Application/Features/Public/PayMyContractCommand.cs
++++ b/KooliProjekt.Application/Features/Public/PayMyContractCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Short cut: pay the whole contract
+-    public class PayMyContractCommand : IRequest<OperationResult>, ITransactional
++    public class PayMyContractCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public int Id { get; set; }
+     }
+diff --git a/KooliProjekt.Application/Features/Public/PayMyContractCommandHandler.cs b/KooliProjekt.Application/Features/Public/PayMyContractCommandHandler.cs
+index 57c9aae..2722d8b 100644
+--- a/KooliProjekt.Application/Features/Public/PayMyContractCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/PayMyContractCommandHandler.cs
+@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class PayMyContractCommandHandler : IRequestHandler<PayMyContractCommand, OperationResult>
++    public class PayMyContractCommandHandler : IRequestHandler<PayMyContractCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+         private readonly IUserProvider _userProvider;
+@@ -19,9 +19,9 @@ namespace KooliProjekt.Application.Features.Public
+             _userProvider = userProvider;
+         }
+ 
+-        public async Task<OperationResult> Handle(PayMyContractCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(PayMyContractCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult();
++            var result = new OperationResult<int?>();
+ 
+             var userId = _userProvider.UserId();
+             if (userId == null)
+@@ -35,7 +35,7 @@ namespace KooliProjekt.Application.Features.Public
+                 .FirstOrDefaultAsync(l => l.Id == request.Id && l.UserId == owner);
+             if (leping == null)
+             {
+-                return result.AddError("Cannot find contract with ID " + request.Id);
++                return result;
+             }
+ 
+             if (leping.Grandtotal <= 0)
+@@ -51,6 +51,8 @@ namespace KooliProjekt.Application.Features.Public
+             leping.Makse = leping.Grandtotal;
+             await _dbContext.SaveChangesAsync();
+ 
++            result.Value = leping.Id;
++
+             return result;
+         }
+     }
+diff --git a/KooliProjekt.Application/Features/Public/RegisterCommand.cs b/KooliProjekt.Application/Features/Public/RegisterCommand.cs
+index b1e0b08..5560b85 100644
+--- a/KooliProjekt.Application/Features/Public/RegisterCommand.cs
++++ b/KooliProjekt.Application/Features/Public/RegisterCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Register as a new user
+-    public class RegisterCommand : IRequest<OperationResult>, ITransactional
++    public class RegisterCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public string Nimi { get; set; }
+         public string UserName { get; set; }
+diff --git a/KooliProjekt.Application/Features/Public/RegisterCommandHandler.cs b/KooliProjekt.Application/Features/Public/RegisterCommandHandler.cs
+index 52b6112..e35fb76 100644
+--- a/KooliProjekt.Application/Features/Public/RegisterCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/RegisterCommandHandler.cs
+@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class RegisterCommandHandler : IRequestHandler<RegisterCommand, OperationResult>
++    public class RegisterCommandHandler : IRequestHandler<RegisterCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+ 
+@@ -17,9 +17,9 @@ namespace KooliProjekt.Application.Features.Public
+             _dbContext = dbContext;
+         }
+ 
+-        public async Task<OperationResult> Handle(RegisterCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(RegisterCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult();
++            var result = new OperationResult<int?>();
+ 
+             if (string.IsNullOrWhiteSpace(request.Nimi))
+             {
+@@ -54,6 +54,8 @@ namespace KooliProjekt.Application.Features.Public
+             _dbContext.Add(user);
+             await _dbContext.SaveChangesAsync();
+ 
++            result.Value = user.Id;
++
+             return result;
+         }
+     }
+diff --git a/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommand.cs b/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommand.cs
+index a64031c..0d1be5d 100644
+--- a/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommand.cs
++++ b/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Remove one of my cars from its contract
+-    public class RemoveCarFromMyContractCommand : IRequest<OperationResult>, ITransactional
++    public class RemoveCarFromMyContractCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public int Id { get; set; }
+     }
+diff --git a/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommandHandler.cs b/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommandHandler.cs
+index 59836d7..200b410 100644
+--- a/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/RemoveCarFromMyContractCommandHandler.cs
+@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class RemoveCarFromMyContractCommandHandler : IRequestHandler<RemoveCarFromMyContractCommand, OperationResult>
++    public class RemoveCarFromMyContractCommandHandler : IRequestHandler<RemoveCarFromMyContractCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+         private readonly IUserProvider _userProvider;
+@@ -19,9 +19,9 @@ namespace KooliProjekt.Application.Features.Public
+             _userProvider = userProvider;
+         }
+ 
+-        public async Task<OperationResult> Handle(RemoveCarFromMyContractCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(RemoveCarFromMyContractCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult();
++            var result = new OperationResult<int?>();
+ 
+             var userId = _userProvider.UserId();
+             if (userId == null)
+@@ -35,7 +35,7 @@ namespace KooliProjekt.Application.Features.Public
+                 .FirstOrDefaultAsync(a => a.Id == request.Id && a.UserId == id);
+             if (auto == null)
+             {
+-                return result.AddError("Cannot find car with ID " + request.Id);
++                return result;
+             }
+ 
+             var leping = await _dbContext.Lepingud
+@@ -45,6 +45,8 @@ namespace KooliProjekt.Application.Features.Public
+                 return result.AddError("The contract is already paid, the car cannot be removed.");
+             }
+ 
++            result.Value = auto.Id;
++
+             _dbContext.Remove(auto);
+             await _dbContext.SaveChangesAsync();
+ 
+diff --git a/KooliProjekt.Application/Features/Public/StartContractCommand.cs b/KooliProjekt.Application/Features/Public/StartContractCommand.cs
+index 9dd3ffc..9ff15eb 100644
+--- a/KooliProjekt.Application/Features/Public/StartContractCommand.cs
++++ b/KooliProjekt.Application/Features/Public/StartContractCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Start a new contract for myself. The result value is the id of the new contract.
+-    public class StartContractCommand : IRequest<OperationResult<int>>, ITransactional
++    public class StartContractCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public string Too { get; set; }
+         public string Kirjeldus { get; set; }
+diff --git a/KooliProjekt.Application/Features/Public/StartContractCommandHandler.cs b/KooliProjekt.Application/Features/Public/StartContractCommandHandler.cs
+index 12a0008..07fa84c 100644
+--- a/KooliProjekt.Application/Features/Public/StartContractCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/StartContractCommandHandler.cs
+@@ -7,7 +7,7 @@ using MediatR;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class StartContractCommandHandler : IRequestHandler<StartContractCommand, OperationResult<int>>
++    public class StartContractCommandHandler : IRequestHandler<StartContractCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+         private readonly IUserProvider _userProvider;
+@@ -18,9 +18,9 @@ namespace KooliProjekt.Application.Features.Public
+             _userProvider = userProvider;
+         }
+ 
+-        public async Task<OperationResult<int>> Handle(StartContractCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(StartContractCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult<int>();
++            var result = new OperationResult<int?>();
+ 
+             var userId = _userProvider.UserId();
+             if (userId == null)
+diff --git a/KooliProjekt.Application/Features/Public/UpdateMyProfileCommand.cs b/KooliProjekt.Application/Features/Public/UpdateMyProfileCommand.cs
+index 863774d..fe578b7 100644
+--- a/KooliProjekt.Application/Features/Public/UpdateMyProfileCommand.cs
++++ b/KooliProjekt.Application/Features/Public/UpdateMyProfileCommand.cs
+@@ -5,7 +5,7 @@ using MediatR;
+ namespace KooliProjekt.Application.Features.Public
+ {
+     // Change my own name
+-    public class UpdateMyProfileCommand : IRequest<OperationResult>, ITransactional
++    public class UpdateMyProfileCommand : IRequest<OperationResult<int?>>, ITransactional
+     {
+         public string Nimi { get; set; }
+     }
+diff --git a/KooliProjekt.Application/Features/Public/UpdateMyProfileCommandHandler.cs b/KooliProjekt.Application/Features/Public/UpdateMyProfileCommandHandler.cs
+index c31660d..6911fc4 100644
+--- a/KooliProjekt.Application/Features/Public/UpdateMyProfileCommandHandler.cs
++++ b/KooliProjekt.Application/Features/Public/UpdateMyProfileCommandHandler.cs
+@@ -7,7 +7,7 @@ using MediatR;
+ 
+ namespace KooliProjekt.Application.Features.Public
+ {
+-    public class UpdateMyProfileCommandHandler : IRequestHandler<UpdateMyProfileCommand, OperationResult>
++    public class UpdateMyProfileCommandHandler : IRequestHandler<UpdateMyProfileCommand, OperationResult<int?>>
+     {
+         private readonly ApplicationDbContext _dbContext;
+         private readonly IUserProvider _userProvider;
+@@ -18,9 +18,9 @@ namespace KooliProjekt.Application.Features.Public
+             _userProvider = userProvider;
+         }
+ 
+-        public async Task<OperationResult> Handle(UpdateMyProfileCommand request, CancellationToken cancellationToken)
++        public async Task<OperationResult<int?>> Handle(UpdateMyProfileCommand request, CancellationToken cancellationToken)
+         {
+-            var result = new OperationResult();
++            var result = new OperationResult<int?>();
+ 
+             var userId = _userProvider.UserId();
+             if (userId == null)
+@@ -42,6 +42,8 @@ namespace KooliProjekt.Application.Features.Public
+             user.Nimi = request.Nimi;
+             await _dbContext.SaveChangesAsync();
+ 
++            result.Value = user.Id;
++
+             return result;
+         }
+     }
+diff --git a/KooliProjekt.WebAPI/Controllers/PublicController.cs b/KooliProjekt.WebAPI/Controllers/PublicController.cs
+index be694ce..3f80dd0 100644
+--- a/KooliProjekt.WebAPI/Controllers/PublicController.cs
++++ b/KooliProjekt.WebAPI/Controllers/PublicController.cs
+@@ -16,9 +16,15 @@ namespace KooliProjekt.WebAPI.Controllers
+             _mediator = mediator;
+         }
+ 
++        [HttpGet("Ping")]
++        public IActionResult Ping()
++        {
++            return Ok("Pong");
++        }
++
+         // ----- Account -----
+ 
+-        [HttpPost("register")]
++        [HttpPost("Register")]
+         [AllowAnonymous]
+         public async Task<IActionResult> Register([FromBody] RegisterCommand command)
+         {
+@@ -27,24 +33,24 @@ namespace KooliProjekt.WebAPI.Controllers
+             return Result(result);
+         }
+ 
+-        [HttpGet("profile")]
+-        public async Task<IActionResult> GetProfile()
++        [HttpGet("MyProfile")]
++        public async Task<IActionResult> MyProfile()
+         {
+             var result = await _mediator.Send(new GetMyProfileQuery());
+ 
+             return Result(result);
+         }
+ 
+-        [HttpPost("update-profile")]
+-        public async Task<IActionResult> UpdateProfile([FromBody] UpdateMyProfileCommand command)
++        [HttpPost("UpdateMyProfile")]
++        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateMyProfileCommand command)
+         {
+             var result = await _mediator.Send(command);
+ 
+             return Result(result);
+         }
+ 
+-        [HttpPost("change-password")]
+-        public async Task<IActionResult> ChangePassword([FromBody] ChangeMyPasswordCommand command)
++        [HttpPost("ChangeMyPassword")]
++        public async Task<IActionResult> ChangeMyPassword([FromBody] ChangeMyPasswordCommand command)
+         {
+             var result = await _mediator.Send(command);
+ 
+@@ -53,25 +59,34 @@ namespace KooliProjekt.WebAPI.Controllers
+ 
+         // ----- My contracts -----
+ 
+-        [HttpGet("contracts/{page}/{pageSize}")]
+-        public async Task<IActionResult> ListContracts(int page, int pageSize)
++        [HttpGet("MyContracts/{page}/{pageSize}")]
++        public async Task<IActionResult> MyContracts(int page, int pageSize)
+         {
+-            var query = new ListMyContractsQuery { Page = page, PageSize = pageSize };
++            var query = new ListMyContractsQuery
++            {
++                Page = page,
++                PageSize = pageSize
++            };
++
+             var result = await _mediator.Send(query);
+ 
+             return Result(result);
+         }
+ 
+-        [HttpGet("contract/{id}")]
+-        public async Task<IActionResult> GetContract(int id)
++        [HttpGet("MyContract")]
++        public async Task<IActionResult> MyContract([FromQuery] GetMyContractQuery query)
+         {
+-            var query = new GetMyContractQuery { Id = id };
++            if (query.Id <= 0)
++            {
++                return NotFound();
++            }
++
+             var result = await _mediator.Send(query);
+ 
+             return Result(result);
+         }
+ 
+-        [HttpPost("start-contract")]
++        [HttpPost("StartContract")]
+         public async Task<IActionResult> StartContract([FromBody] StartContractCommand command)
+         {
+             var result = await _mediator.Send(command);
+@@ -79,28 +94,32 @@ namespace KooliProjekt.WebAPI.Controllers
+             return Result(result);
+         }
+ 
+-        [HttpPost("pay-contract/{id}")]
+-        public async Task<IActionResult> PayContract(int id)
++        // short cut: pays the whole contract
++        [HttpPost("PayContract")]
++        public async Task<IActionResult> PayContract([FromBody] PayMyContractCommand command)
+         {
+-            var command = new PayMyContractCommand { Id = id };
+             var result = await _mediator.Send(command);
+ 
+             return Result(result);
+         }
+ 
+-        [HttpDelete("cancel-contract/{id}")]
+-        public async Task<IActionResult> CancelContract(int id)
++        [HttpDelete("CancelContract")]
++        public async Task<IActionResult> CancelContract([FromQuery] CancelMyContractCommand command)
+         {
+-            var command = new CancelMyContractCommand { Id = id };
+             var result = await _mediator.Send(command);
+ 
+             return Result(result);
+         }
+ 
+-        [HttpGet("payments/{page}/{pageSize}")]
+-        public async Task<IActionResult> ListPayments(int page, int pageSize)
++        [HttpGet("MyPayments/{page}/{pageSize}")]
++        public async Task<IActionResult> MyPayments(int page, int pageSize)
+         {
+-            var query = new ListMyPaymentsQuery { Page = page, PageSize = pageSize };
++            var query = new ListMyPaymentsQuery
++            {
++                Page = page,
++                PageSize = pageSize
++            };
++
+             var result = await _mediator.Send(query);
+ 
+             return Result(result);
+@@ -108,16 +127,21 @@ namespace KooliProjekt.WebAPI.Controllers
+ 
+         // ----- My cars -----
+ 
+-        [HttpGet("cars/{page}/{pageSize}")]
+-        public async Task<IActionResult> ListCars(int page, int pageSize)
++        [HttpGet("MyCars/{page}/{pageSize}")]
++        public async Task<IActionResult> MyCars(int page, int pageSize)
+         {
+-            var query = new ListMyCarsQuery { Page = page, PageSize = pageSize };
++            var query = new ListMyCarsQuery
++            {
++                Page = page,
++                PageSize = pageSize
++            };
++
+             var result = await _mediator.Send(query);
+ 
+             return Result(result);
+         }
+ 
+-        [HttpPost("add-car")]
++        [HttpPost("AddCar")]
+         public async Task<IActionResult> AddCar([FromBody] AddCarToMyContractCommand command)
+         {
+             var result = await _mediator.Send(command);
+@@ -125,10 +149,9 @@ namespace KooliProjekt.WebAPI.Controllers
+             return Result(result);
+         }
+ 
+-        [HttpDelete("remove-car/{id}")]
+-        public async Task<IActionResult> RemoveCar(int id)
++        [HttpDelete("RemoveCar")]
++        public async Task<IActionResult> RemoveCar([FromQuery] RemoveCarFromMyContractCommand command)
+         {
+-            var command = new RemoveCarFromMyContractCommand { Id = id };
+             var result = await _mediator.Send(command);
+ 
+             return Result(result);
+@@ -136,10 +159,15 @@ namespace KooliProjekt.WebAPI.Controllers
+ 
+         // ----- Public data -----
+ 
+-        [HttpGet("services/{page}/{pageSize}")]
+-        public async Task<IActionResult> ListServices(int page, int pageSize)
++        [HttpGet("Services/{page}/{pageSize}")]
++        public async Task<IActionResult> Services(int page, int pageSize)
+         {
+-            var query = new ListServicesQuery { Page = page, PageSize = pageSize };
++            var query = new ListServicesQuery
++            {
++                Page = page,
++                PageSize = pageSize
++            };
++
+             var result = await _mediator.Send(query);
+ 
+             return Result(result);
+diff --git a/docs/KooliProjekt.postman_collection.json b/docs/KooliProjekt.postman_collection.json
+new file mode 100644
+index 0000000..6a19207
+--- /dev/null
++++ b/docs/KooliProjekt.postman_collection.json
+@@ -0,0 +1,2185 @@
++{
++  "info": {
++    "name": "KooliProjekt - auth + public API tests",
++    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
++    "description": "Run with the Collection Runner on a freshly seeded database, folders in order."
++  },
++  "item": [
++    {
++      "name": "0. Login (two users: admin and normal)",
++      "item": [
++        {
++          "name": "Login admin (IsAdmin = true)",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Authentication/authenticate",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Authentication",
++                "authenticate"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"userName\": \"admin\",\n  \"password\": \"Admin123!\"\n}"
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "var j = pm.response.json();",
++                  "pm.test(\"Token returned\", function () { pm.expect(j.value).to.be.a(\"string\"); });",
++                  "pm.collectionVariables.set(\"adminToken\", j.value);",
++                  "var p = JSON.parse(atob(pm.collectionVariables.get(\"adminToken\").split(\".\")[1].replace(/-/g,\"+\").replace(/_/g,\"/\")));",
++                  "pm.test(\"Admin token has the Admin role claim\", function () { pm.expect(p.role).to.eql(\"Admin\"); });"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Login kasutaja1 (IsAdmin = false)",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Authentication/authenticate",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Authentication",
++                "authenticate"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"userName\": \"kasutaja1\",\n  \"password\": \"Kasutaja123!\"\n}"
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "var j = pm.response.json();",
++                  "pm.test(\"Token returned\", function () { pm.expect(j.value).to.be.a(\"string\"); });",
++                  "pm.collectionVariables.set(\"user1Token\", j.value);",
++                  "var p = JSON.parse(atob(pm.collectionVariables.get(\"user1Token\").split(\".\")[1].replace(/-/g,\"+\").replace(/_/g,\"/\")));",
++                  "pm.test(\"Normal user has NO role claim\", function () { pm.expect(p.role).to.be.undefined; });"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Login kasutaja2 (IsAdmin = false)",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Authentication/authenticate",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Authentication",
++                "authenticate"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"userName\": \"kasutaja2\",\n  \"password\": \"Kasutaja123!\"\n}"
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "var j = pm.response.json();",
++                  "pm.test(\"Token returned\", function () { pm.expect(j.value).to.be.a(\"string\"); });",
++                  "pm.collectionVariables.set(\"user2Token\", j.value);",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Wrong password -> 400",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Authentication/authenticate",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Authentication",
++                "authenticate"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"userName\": \"admin\",\n  \"password\": \"wrong\"\n}"
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "name": "1. Authorize + AdminApiBaseController",
++      "item": [
++        {
++          "name": "Admin API without token -> 401",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Autos/list/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Autos",
++                "list",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Public API without token -> 401",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyProfile",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyProfile"
++              ]
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Public Ping with token",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/Ping",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "Ping"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Admin API as normal user -> 403",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Autos/list/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Autos",
++                "list",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 403\", function () { pm.response.to.have.status(403); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Admin API as admin: Autos",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Autos/list/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Autos",
++                "list",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{adminToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Admin API as admin: Lepings",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Lepings/list/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Lepings",
++                "list",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{adminToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Admin API as admin: Tootajad",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Tootajad/list/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Tootajad",
++                "list",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{adminToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "pm.test(\"isAdmin returned\", function () { pm.expect(pm.response.json().value.results[0]).to.have.property(\"isAdmin\"); });"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Admin saves a new user with IsAdmin",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Tootajad/save",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Tootajad",
++                "save"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"id\": 0,\n  \"nimi\": \"Test Admin\",\n  \"userName\": \"testadmin{{uniq}}\",\n  \"password\": \"Secret123!\",\n  \"roll\": \"Administraator\",\n  \"isAdmin\": true\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{adminToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "prerequest",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.collectionVariables.set(\"uniq\", String(Date.now()));"
++                ]
++              }
++            },
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Normal user can not save users -> 403",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Tootajad/save",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Tootajad",
++                "save"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"id\": 0,\n  \"nimi\": \"X\",\n  \"userName\": \"x\",\n  \"password\": \"Secret123!\",\n  \"roll\": \"X\",\n  \"isAdmin\": true\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 403\", function () { pm.response.to.have.status(403); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Admin can also use the Public API (own data)",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyProfile",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyProfile"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{adminToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "name": "2. Read ids of kasutaja2 (the other user)",
++      "item": [
++        {
++          "name": "kasutaja2: MyContracts",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyContracts/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyContracts",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user2Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "try { var j = pm.response.json(); var v = j.value.results[0].id; if (v !== undefined && v !== null) { pm.collectionVariables.set(\"user2ContractId\", v); } } catch (e) {}"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "kasutaja2: MyCars",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyCars/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyCars",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user2Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "try { var j = pm.response.json(); var v = j.value.results[0].id; if (v !== undefined && v !== null) { pm.collectionVariables.set(\"user2CarId\", v); } } catch (e) {}"
++                ]
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "name": "3. kasutaja1 uses own data",
++      "item": [
++        {
++          "name": "MyProfile",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyProfile",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyProfile"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "pm.test(\"It is me\", function () { pm.expect(pm.response.json().value.userName).to.eql(\"kasutaja1\"); });"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "UpdateMyProfile",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/UpdateMyProfile",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "UpdateMyProfile"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"nimi\": \"Kasutaja \\u00dcks\"\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "MyContracts",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyContracts/1/50",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyContracts",
++                "1",
++                "50"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "var j = pm.response.json();",
++                  "var mine = j.value.results;",
++                  "var unpaid = mine.find(function (r) { return r.makse < r.grandtotal; });",
++                  "if (unpaid) { pm.collectionVariables.set(\"myUnpaidContractId\", unpaid.id); }",
++                  "var paid = mine.find(function (r) { return r.makse >= r.grandtotal; });",
++                  "if (paid) { pm.collectionVariables.set(\"myPaidContractId\", paid.id); }"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "MyCars",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyCars/1/50",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyCars",
++                "1",
++                "50"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "try { var j = pm.response.json(); var v = j.value.results[0].id; if (v !== undefined && v !== null) { pm.collectionVariables.set(\"myCarId\", v); } } catch (e) {}"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Services (public data)",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/Services/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "Services",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "StartContract",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/StartContract",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "StartContract"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"too\": \"Rehvide vahetus\",\n  \"kirjeldus\": \"Talverehvid\"\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "try { var j = pm.response.json(); var v = j.value; if (v !== undefined && v !== null) { pm.collectionVariables.set(\"newContractId\", v); } } catch (e) {}"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "AddCar to my new contract",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/AddCar",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "AddCar"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"lepingId\": {{newContractId}},\n  \"mark\": \"Opel\",\n  \"mudel\": \"Astra\",\n  \"registreerimisnumber\": \"T{{uniq}}\",\n  \"vin\": \"TV{{uniq}}\"\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "prerequest",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.collectionVariables.set(\"uniq\", String(Date.now()));"
++                ]
++              }
++            },
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "try { var j = pm.response.json(); var v = j.value; if (v !== undefined && v !== null) { pm.collectionVariables.set(\"newCarId\", v); } } catch (e) {}"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "AddCar same car again -> 400",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/AddCar",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "AddCar"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"lepingId\": {{newContractId}},\n  \"mark\": \"Opel\",\n  \"mudel\": \"Astra\",\n  \"registreerimisnumber\": \"T{{uniq}}\",\n  \"vin\": \"TV{{uniq}}\"\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "MyContract shows 1 car",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyContract?Id={{newContractId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyContract"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{newContractId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "pm.test(\"1 car\", function () { pm.expect(pm.response.json().value.items.length).to.eql(1); });"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "PayContract with nothing to pay -> 400",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/PayContract",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "PayContract"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{ \"id\": {{newContractId}} }"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "RemoveCar",
++          "request": {
++            "method": "DELETE",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/RemoveCar?Id={{newCarId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "RemoveCar"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{newCarId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "CancelContract",
++          "request": {
++            "method": "DELETE",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/CancelContract?Id={{newContractId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "CancelContract"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{newContractId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Cancelled contract is gone -> 404",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyContract?Id={{newContractId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyContract"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{newContractId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "PayContract (unpaid seeded contract)",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/PayContract",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "PayContract"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{ \"id\": {{myUnpaidContractId}} }"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "PayContract again -> 400",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/PayContract",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "PayContract"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{ \"id\": {{myUnpaidContractId}} }"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "AddCar to a paid contract -> 400",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/AddCar",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "AddCar"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"lepingId\": {{myPaidContractId}},\n  \"mark\": \"Opel\",\n  \"mudel\": \"Astra\",\n  \"registreerimisnumber\": \"P{{uniq}}\",\n  \"vin\": \"PV{{uniq}}\"\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "prerequest",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.collectionVariables.set(\"uniq\", String(Date.now()));"
++                ]
++              }
++            },
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "CancelContract that is paid -> 400",
++          "request": {
++            "method": "DELETE",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/CancelContract?Id={{myPaidContractId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "CancelContract"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{myPaidContractId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "MyPayments (history)",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyPayments/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyPayments",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "ChangeMyPassword (same password)",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/ChangeMyPassword",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "ChangeMyPassword"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"oldPassword\": \"Kasutaja123!\",\n  \"newPassword\": \"Kasutaja123!\"\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "name": "4. kasutaja1 tries to use kasutaja2's data -> always 404",
++      "item": [
++        {
++          "name": "MyContract of other user -> 404",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyContract?Id={{user2ContractId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyContract"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{user2ContractId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "PayContract of other user -> 404",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/PayContract",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "PayContract"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{ \"id\": {{user2ContractId}} }"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "CancelContract of other user -> 404",
++          "request": {
++            "method": "DELETE",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/CancelContract?Id={{user2ContractId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "CancelContract"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{user2ContractId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "AddCar to other user's contract -> 404",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/AddCar",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "AddCar"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"lepingId\": {{user2ContractId}},\n  \"mark\": \"Opel\",\n  \"mudel\": \"Astra\",\n  \"registreerimisnumber\": \"H{{uniq}}\",\n  \"vin\": \"HV{{uniq}}\"\n}"
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "prerequest",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.collectionVariables.set(\"uniq\", String(Date.now()));"
++                ]
++              }
++            },
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "RemoveCar of other user -> 404",
++          "request": {
++            "method": "DELETE",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/RemoveCar?Id={{user2CarId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "RemoveCar"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{user2CarId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user1Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "kasutaja2 still has the car (nothing changed)",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyCars/1/50",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyCars",
++                "1",
++                "50"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{user2Token}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "pm.test(\"Car still there\", function () { pm.expect(pm.response.json().value.results.some(function (c) { return c.id == pm.collectionVariables.get(\"user2CarId\"); })).to.be.true; });"
++                ]
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "name": "5. Register a new user",
++      "item": [
++        {
++          "name": "Register (anonymous)",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/Register",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "Register"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"nimi\": \"Uus Klient\",\n  \"userName\": \"klient{{uniq}}\",\n  \"password\": \"Klient123!\"\n}"
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "prerequest",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.collectionVariables.set(\"uniq\", String(Date.now()));"
++                ]
++              }
++            },
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Register same user name -> 400",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/Register",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "Register"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"nimi\": \"Uus Klient\",\n  \"userName\": \"kasutaja1\",\n  \"password\": \"Klient123!\"\n}"
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "Login as the new user",
++          "request": {
++            "method": "POST",
++            "header": [
++              {
++                "key": "Content-Type",
++                "value": "application/json"
++              }
++            ],
++            "url": {
++              "raw": "{{baseUrl}}/api/Authentication/authenticate",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Authentication",
++                "authenticate"
++              ]
++            },
++            "body": {
++              "mode": "raw",
++              "raw": "{\n  \"userName\": \"klient{{uniq}}\",\n  \"password\": \"Klient123!\"\n}"
++            },
++            "auth": {
++              "type": "noauth"
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "pm.collectionVariables.set(\"newUserToken\", pm.response.json().value);"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "New user has no contracts",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyContracts/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyContracts",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{newUserToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
++                  "pm.test(\"Empty\", function () { pm.expect(pm.response.json().value.rowCount).to.eql(0); });"
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "New user can not read kasutaja1's contract -> 404",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Public/MyContract?Id={{myPaidContractId}}",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Public",
++                "MyContract"
++              ],
++              "query": [
++                {
++                  "key": "Id",
++                  "value": "{{myPaidContractId}}"
++                }
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{newUserToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        },
++        {
++          "name": "New user is not admin -> 403",
++          "request": {
++            "method": "GET",
++            "header": [],
++            "url": {
++              "raw": "{{baseUrl}}/api/Tootajad/list/1/10",
++              "host": [
++                "{{baseUrl}}"
++              ],
++              "path": [
++                "api",
++                "Tootajad",
++                "list",
++                "1",
++                "10"
++              ]
++            },
++            "auth": {
++              "type": "bearer",
++              "bearer": [
++                {
++                  "key": "token",
++                  "value": "{{newUserToken}}",
++                  "type": "string"
++                }
++              ]
++            }
++          },
++          "event": [
++            {
++              "listen": "test",
++              "script": {
++                "type": "text/javascript",
++                "exec": [
++                  "pm.test(\"Status is 403\", function () { pm.response.to.have.status(403); });",
++                  ""
++                ]
++              }
++            }
++          ]
++        }
++      ]
++    }
++  ],
++  "variable": [
++    {
++      "key": "baseUrl",
++      "value": "http://localhost:5086"
++    }
++  ]
++}
+\ No newline at end of file
+-- 
+2.43.0
+

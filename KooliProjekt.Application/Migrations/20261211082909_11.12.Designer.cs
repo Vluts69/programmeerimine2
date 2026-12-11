@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace KooliProjekt.Application.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261030114212_UpdateLeping")]
-    partial class UpdateLeping
+    [Migration("20261211082909_11.12")]
+    partial class _1112
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -32,6 +32,9 @@ namespace KooliProjekt.Application.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("LepingId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Mark")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -47,12 +50,20 @@ namespace KooliProjekt.Application.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
                     b.Property<string>("VIN")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LepingId");
 
                     b.ToTable("Autod");
                 });
@@ -96,9 +107,6 @@ namespace KooliProjekt.Application.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("AutoId")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("Grandtotal")
                         .HasColumnType("decimal(18,2)");
 
@@ -110,14 +118,18 @@ namespace KooliProjekt.Application.Migrations
                     b.Property<decimal>("Makse")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Too")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.HasKey("Id");
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(max)");
 
-                    b.HasIndex("AutoId");
+                    b.HasKey("Id");
 
                     b.ToTable("Lepingud");
                 });
@@ -130,6 +142,9 @@ namespace KooliProjekt.Application.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Kasutaja")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -140,24 +155,37 @@ namespace KooliProjekt.Application.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("Password")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Roll")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("UserName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
                     b.ToTable("Tootajad");
                 });
 
-            modelBuilder.Entity("KooliProjekt.Application.Data.Leping", b =>
+            modelBuilder.Entity("KooliProjekt.Application.Data.Auto", b =>
                 {
-                    b.HasOne("KooliProjekt.Application.Data.Auto", null)
+                    b.HasOne("KooliProjekt.Application.Data.Leping", "Leping")
                         .WithMany("Items")
-                        .HasForeignKey("AutoId");
+                        .HasForeignKey("LepingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Leping");
                 });
 
-            modelBuilder.Entity("KooliProjekt.Application.Data.Auto", b =>
+            modelBuilder.Entity("KooliProjekt.Application.Data.Leping", b =>
                 {
                     b.Navigation("Items");
                 });
