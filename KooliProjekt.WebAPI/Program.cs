@@ -104,8 +104,8 @@ namespace KooliProjekt.WebAPI
                 app.UseSwaggerUI();
             }
 
-            app.UseAuthorization();
             app.UseAuthentication();
+            app.UseAuthorization();
 
 
             app.MapControllers();
@@ -116,6 +116,7 @@ namespace KooliProjekt.WebAPI
 
 
 
+                dbContext.Database.Migrate();
                 SeedData.Generate(dbContext);
 
             }

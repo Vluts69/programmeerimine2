@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using KooliProjekt.Application.Features.leping;
 using KooliProjekt.Application.Features.Leping;
 using KooliProjekt.Application.Data;
@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    public class LepingsController : ApiControllerBase
+    public class LepingsController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

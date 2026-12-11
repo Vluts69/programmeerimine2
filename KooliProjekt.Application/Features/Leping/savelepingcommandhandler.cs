@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
@@ -23,7 +23,7 @@ namespace KooliProjekt.Application.Features.Leping
         {
             var result = new OperationResult();
 
-            var userExists = await _dbContext.Autod
+            var userExists = await _dbContext.Tootajad
                 .AnyAsync(user => user.Id == request.UserId);
             if (!userExists)
             {
@@ -39,10 +39,18 @@ namespace KooliProjekt.Application.Features.Leping
             else
             {
                 list = await _dbContext.FindAsync<KooliProjekt.Application.Data.Leping>(request.Id);
+                if (list == null)
+                {
+                    return result.AddError("Cannot find contract with ID " + request.Id);
+                }
             }
 
-            list.Too = request.Title;
-            list.Id = request.UserId;
+            list.Title = request.Title;
+            list.Too = request.Too;
+            list.Kirjeldus = request.Kirjeldus;
+            list.Makse = request.Makse;
+            list.Grandtotal = request.Grandtotal;
+            list.UserId = request.UserId.ToString();
 
             await _dbContext.SaveChangesAsync();
 

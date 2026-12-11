@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using KooliProjekt.Application.Authentication;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,14 +18,18 @@ namespace KooliProjekt.Application.Data
                 SeedTootajad(context);
             }
 
-            if (!context.Autod.Any())
-            {
-                SeedAutod(context);
-            }
+            // users that can log in (one admin, two normal users)
+            SeedLoginUsers(context);
 
+            // contracts first, because every car belongs to a contract
             if (!context.Lepingud.Any())
             {
                 SeedLepingud(context);
+            }
+
+            if (!context.Autod.Any())
+            {
+                SeedAutod(context);
             }
 
             if (!context.Autopargid.Any())
@@ -32,17 +37,30 @@ namespace KooliProjekt.Application.Data
                 SeedAutopargid(context);
             }
         }
+
+        private static void SeedLoginUsers(ApplicationDbContext context)
+        {
+            if (context.Tootajad.Any(t => t.UserName == "admin"))
+            {
+                return;
+            }
+
+            var users = new List<Tootaja>
+            {
+                new Tootaja { Nimi = "Administraator", Kasutaja = "admin", UserName = "admin", PasswordHash = PasswordHelper.Hash("Admin123!"), Roll = "Administraator", IsAdmin = true },
+                new Tootaja { Nimi = "Kasutaja Üks", Kasutaja = "kasutaja1", UserName = "kasutaja1", PasswordHash = PasswordHelper.Hash("Kasutaja123!"), Roll = "Klient", IsAdmin = false },
+                new Tootaja { Nimi = "Kasutaja Kaks", Kasutaja = "kasutaja2", UserName = "kasutaja2", PasswordHash = PasswordHelper.Hash("Kasutaja123!"), Roll = "Klient", IsAdmin = false }
+            };
+
+            context.Tootajad.AddRange(users);
+            context.SaveChanges();
+        }
+
         // Töötajate lisamine
         private static void SeedTootajad(ApplicationDbContext context)
         {
             var tootajad = new List<Tootaja>
             {
-                new Tootaja { UserName = "1", PasswordHash = "1", Roll = "Administraator" },
-                new Tootaja { UserName = "Jaan Saar", PasswordHash = "password2", Roll = "Administraator" },
-                new Tootaja { UserName = "Kati Kask", PasswordHash = "password3", Roll = "Administraator" },
-                new Tootaja { UserName = "Martin Mägi", PasswordHash = "password4", Roll = "Töötaja" },
-                new Tootaja { UserName = "Laura Sepp", PasswordHash = "password5", Roll = "Töötaja" },
-                new Tootaja { UserName = "Andres Kukk", PasswordHash = "password6", Roll = "Töötaja" },
                 new Tootaja { Nimi = "Anna Pärn", Kasutaja = "kasutaja07", Roll = "Töötaja" },
                 new Tootaja { Nimi = "Kristjan Ilves", Kasutaja = "kasutaja08", Roll = "Töötaja" },
                 new Tootaja { Nimi = "Liis Rebane", Kasutaja = "kasutaja09", Roll = "Töötaja" },
@@ -120,6 +138,16 @@ namespace KooliProjekt.Application.Data
         new Auto { Mark = "Opel", Mudel = "Insignia", Registreerimisnumber = "898KLM", VIN = "W0LGT8EM1A1000035" }
     };
 
+            var lepingud = context.Lepingud.ToList();
+            for (var i = 0; i < autod.Count; i++)
+            {
+                var leping = lepingud[i % lepingud.Count];
+                int.TryParse(leping.UserId, out var ownerId);
+
+                autod[i].LepingId = leping.Id;
+                autod[i].UserId = ownerId;
+            }
+
             context.Autod.AddRange(autod);
             context.SaveChanges();
         }
@@ -165,6 +193,18 @@ namespace KooliProjekt.Application.Data
                 new Leping { Too = "Kliimaseadme hooldus", Makse = 288m, Kirjeldus = "Autoteeninduse leping nr 34", Grandtotal = 288m },
                 new Leping { Too = "Veermiku remont", Makse = 295m, Kirjeldus = "Autoteeninduse leping nr 35", Grandtotal = 295m }
             };
+
+            var user1 = context.Tootajad.First(t => t.UserName == "kasutaja1");
+            var user2 = context.Tootajad.First(t => t.UserName == "kasutaja2");
+            for (var i = 0; i < lepingud.Count; i++)
+            {
+                lepingud[i].UserId = (i % 2 == 0 ? user1.Id : user2.Id).ToString();
+
+                if (i % 3 == 0)
+                {
+                    lepingud[i].Makse = 0;
+                }
+            }
 
             context.Lepingud.AddRange(lepingud);
             context.SaveChanges();

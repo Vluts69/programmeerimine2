@@ -1,4 +1,4 @@
-﻿using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
@@ -40,6 +40,8 @@ namespace KooliProjekt.Application.Features.Tootajad
                     Nimi = tootaja.Nimi,
                     Kasutaja = tootaja.Kasutaja,
                     Roll = tootaja.Roll,
+                    UserName = tootaja.UserName,
+                    IsAdmin = tootaja.IsAdmin
                    
                 })
                 .FirstOrDefaultAsync(cancellationToken);

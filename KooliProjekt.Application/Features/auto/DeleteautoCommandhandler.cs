@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -24,10 +24,6 @@ namespace KooliProjekt.Application.Features.auto
         {
             await _dbContext.Autod
                 .Where(item => item.Id == request.Id)
-                .ExecuteDeleteAsync();
-
-            await _dbContext.Lepingud
-                .Where(list => list.Id == request.Id)
                 .ExecuteDeleteAsync();
 
             return new OperationResult();

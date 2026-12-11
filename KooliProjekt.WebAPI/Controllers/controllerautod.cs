@@ -1,11 +1,11 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using KooliProjekt.Application.Features.auto;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    public class AutosController : ApiControllerBase
+    public class AutosController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

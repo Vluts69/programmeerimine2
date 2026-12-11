@@ -1,4 +1,4 @@
-﻿using Azure.Core;
+using Azure.Core;
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Features.auto;
@@ -39,7 +39,9 @@ namespace KooliProjekt.Application.Features.Tootajad
                     Id = tootaja.Id,   
                     Nimi = tootaja.Nimi,
                     Kasutaja = tootaja.Kasutaja,
-                    Roll = tootaja.Roll
+                    Roll = tootaja.Roll,
+                    UserName = tootaja.UserName,
+                    IsAdmin = tootaja.IsAdmin
                 })
                 .GetPagedAsync(request.Page, request.PageSize);
 

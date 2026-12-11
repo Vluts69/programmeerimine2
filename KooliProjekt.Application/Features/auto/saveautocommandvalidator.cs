@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using FluentValidation;
 using KooliProjekt.Application.Data;
 using Microsoft.EntityFrameworkCore;
@@ -13,48 +13,29 @@ namespace KooliProjekt.Application.Features.Auto
         public Saveautocommandvalidator(ApplicationDbContext dbContext)
         {
             RuleFor(x => x.Id)
-                //.Cascade(CascadeMode.Stop)
                 .GreaterThanOrEqualTo(0);
 
-            RuleFor(x => x.Title)
-                //.Cascade(CascadeMode.Stop)
+            RuleFor(x => x.Mark)
                 .NotEmpty()
-                .MaximumLength(100);
+                .MaximumLength(255);
 
-            RuleFor(x => x.Title)
-                .CustomAsync(async (title, context, cancellationToken) =>
-                {
-                    var instance = context.InstanceToValidate;
+            RuleFor(x => x.Mudel)
+                .NotEmpty()
+                .MaximumLength(255);
 
-                    var exists = await dbContext
-                        .Autod
-                        .Where(x => x.Title == instance.Title &&
-                                    x.UserId == instance.UserId &&
-                                    x.Id != instance.Id)
-                        .AnyAsync();
+            RuleFor(x => x.Registreerimisnumber)
+                .NotEmpty()
+                .MaximumLength(255);
 
-                    if (exists)
-                    {
-                        context.AddFailure("Title", "A todo list with the same title already exists.");
-                    }
-                });
+            RuleFor(x => x.VIN)
+                .NotEmpty()
+                .MaximumLength(255);
 
             RuleFor(x => x.UserId)
-                .GreaterThanOrEqualTo(1)
-                .CustomAsync(async (userId, context, cancellationToken) =>
-                {
-                    var instance = context.InstanceToValidate;
+                .GreaterThanOrEqualTo(1);
 
-                    var exists = await dbContext
-                        .Tootajad
-                        .Where(x => x.Id == instance.UserId)
-                        .AnyAsync();
-
-                    if (exists)
-                    {
-                        context.AddFailure("UserId", "The specified user does not exist.");
-                    }
-                });
+            RuleFor(x => x.LepingId)
+                .GreaterThanOrEqualTo(1);
         }
     }
 }

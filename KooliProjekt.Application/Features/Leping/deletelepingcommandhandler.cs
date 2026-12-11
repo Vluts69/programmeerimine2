@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,10 +23,6 @@ namespace KooliProjekt.Application.Features.Leping
 
         public async Task<OperationResult> Handle(DeleteLepingCommand request, CancellationToken cancellationToken)
         {
-            await _dbContext.Autod
-                .Where(item => item.Id == request.Id)
-                .ExecuteDeleteAsync();
-
             await _dbContext.Lepingud
                 .Where(leping => leping.Id == request.Id)
                 .ExecuteDeleteAsync();
